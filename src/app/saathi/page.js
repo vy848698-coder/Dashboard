@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import {
-  Phone, Mail, MapPin, X, CheckCircle2, CalendarCheck, Flame, Users, Inbox, MessageCircle, RefreshCw,
+  Phone, Mail, MapPin, X, CheckCircle2, CalendarCheck, Flame, Users, Inbox, MessageCircle, RefreshCw, FileText,
 } from "lucide-react";
 import DashboardShell, { useGlobalSearch } from "@/components/DashboardShell";
 import { useSaathi } from "@/components/SaathiProvider";
 import { useToast } from "@/components/Toast";
+import Pagination, { usePagination } from "@/components/Pagination";
+import SaathiDocuments, { appStatusStyles } from "@/components/SaathiDocuments";
 import { STATUSES, timeAgo } from "@/data/inquiries";
 
 const statusStyles = {
@@ -86,12 +88,14 @@ function SaathiContent() {
     return [l.name, l.mobile, l.email, l.area, l.district, l.state, l.pinCode, l.bookingId]
       .some((v) => (v || "").toLowerCase().includes(q));
   });
+  const pager = usePagination(filtered, `${statusFilter}|${tempFilter}|${q}`);
 
   const stats = [
     { label: "Total Leads", value: leads.length, icon: Users, cls: "bg-steel-100 text-steel-600" },
     { label: "New", value: leads.filter((l) => l.status === "New").length, icon: Inbox, cls: "bg-brand-100 text-brand-700" },
     { label: "Hot Leads", value: leads.filter((l) => l.temperature === "Hot").length, icon: Flame, cls: "bg-red-100 text-red-700" },
     { label: "Consultations Booked", value: leads.filter((l) => l.bookingId).length, icon: CalendarCheck, cls: "bg-amber-100 text-amber-700" },
+    { label: "Applications", value: leads.filter((l) => l.appStatus && l.appStatus !== "Draft").length, icon: FileText, cls: "bg-sky-100 text-sky-700" },
   ];
 
   return (
@@ -127,7 +131,7 @@ function SaathiContent() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-4">
         {stats.map(({ label, value, icon: Icon, cls }) => (
           <div key={label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3">
             <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${cls}`}>
@@ -151,7 +155,7 @@ function SaathiContent() {
       {/* Table */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[960px]">
+          <table className="w-full text-sm min-w-[1060px]">
             <thead>
               <tr className="text-left text-gray-400 border-b border-gray-100 bg-gray-50/50">
                 <th className="font-medium py-3 px-4">Lead</th>
@@ -160,12 +164,13 @@ function SaathiContent() {
                 <th className="font-medium py-3 px-4">System</th>
                 <th className="font-medium py-3 px-4">Score</th>
                 <th className="font-medium py-3 px-4">Stage</th>
+                <th className="font-medium py-3 px-4">Application</th>
                 <th className="font-medium py-3 px-4">Received</th>
                 <th className="font-medium py-3 px-4 text-right">Status</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((l) => (
+              {pager.pageRows.map((l) => (
                 <tr
                   key={l.id}
                   onClick={() => setSelectedId(l.id)}
@@ -216,6 +221,18 @@ function SaathiContent() {
                       {titleCase(l.stage)}
                     </span>
                   </td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    {l.appStatus ? (
+                      <>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${appStatusStyles[l.appStatus] || "bg-gray-100 text-gray-600"}`}>
+                          {l.appStatus}
+                        </span>
+                        <p className="text-xs text-gray-400 mt-0.5">{l.docCount} files</p>
+                      </>
+                    ) : (
+                      <span className="text-gray-300">—</span>
+                    )}
+                  </td>
                   <td className="py-3 px-4 text-gray-500 whitespace-nowrap" title={fmt(l.createdAt)}>
                     {timeAgo(l.createdAt)}
                   </td>
@@ -228,7 +245,7 @@ function SaathiContent() {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-gray-400">
+                  <td colSpan={9} className="py-10 text-center text-gray-400">
                     {loading
                       ? "Loading leads…"
                       : leads.length === 0
@@ -242,10 +259,11 @@ function SaathiContent() {
             </tbody>
           </table>
         </div>
+        <Pagination {...pager} label="leads" />
       </div>
 
       {selected && (
-        <LeadDetail lead={selected} onClose={() => setSelectedId(null)} onStatusChange={handleStatus} />
+        <LeadDetail lead={selected} onClose={() => setSelectedId(null)} onStatusChange={handleStatus} onRefresh={refresh} />
       )}
     </>
   );
@@ -277,7 +295,7 @@ function FilterChips({ options, value, onChange }) {
   );
 }
 
-function LeadDetail({ lead: l, onClose, onStatusChange }) {
+function LeadDetail({ lead: l, onClose, onStatusChange, onRefresh }) {
   // wa.me needs digits only, with the country code.
   const digits = (l.mobile || "").replace(/\D/g, "");
   const waNumber = digits.length === 10 ? `91${digits}` : digits;
@@ -336,6 +354,9 @@ function LeadDetail({ lead: l, onClose, onStatusChange }) {
               </div>
             </div>
           )}
+
+          {/* "Apply now" documents from the chatbot */}
+          {l.journeyId && l.appStatus && <SaathiDocuments key={l.journeyId} journeyId={l.journeyId} onChanged={onRefresh} />}
 
           <Section title="Property">
             <Info label="Ownership" value={l.ownership} />

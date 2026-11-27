@@ -5,6 +5,7 @@ import { Mail, Phone, MapPin, X } from "lucide-react";
 import DashboardShell, { useGlobalSearch } from "@/components/DashboardShell";
 import { useInquiries } from "@/components/InquiriesProvider";
 import { useToast } from "@/components/Toast";
+import Pagination, { usePagination } from "@/components/Pagination";
 import { STATUSES } from "@/data/inquiries";
 
 const statusStyles = {
@@ -61,6 +62,7 @@ function InquiriesContent() {
       inq.phone.includes(q);
     return matchesFilter && matchesQuery;
   });
+  const pager = usePagination(filtered, `${filter}|${query}`);
 
   return (
     <>
@@ -120,7 +122,7 @@ function InquiriesContent() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((inq) => (
+              {pager.pageRows.map((inq) => (
                 <tr
                   key={inq.id}
                   onClick={() => setSelected(inq)}
@@ -163,6 +165,7 @@ function InquiriesContent() {
             </tbody>
           </table>
         </div>
+        <Pagination {...pager} label="inquiries" />
       </div>
 
       {/* Detail drawer */}
