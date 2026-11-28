@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, Sun, FileText, LogOut, X } from "lucide-react";
+import { LayoutDashboard, Users, Sun, FileText, MessageSquareQuote, LogOut, X } from "lucide-react";
 import Logo from "./Logo";
 
 const groups = [
@@ -16,6 +16,7 @@ const groups = [
       { label: "Users / Inquiries", icon: Users, href: "/inquiries" },
       { label: "Solar Saathi Leads", icon: Sun, href: "/saathi" },
       { label: "Blog", icon: FileText, href: "/blog" },
+      { label: "Reviews", icon: MessageSquareQuote, href: "/testimonials" },
     ],
   },
   {
